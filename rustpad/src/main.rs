@@ -1,21 +1,26 @@
 use std::io::{self, Read};
 use crossterm::terminal::enable_raw_mode;
 use crossterm::terminal::disable_raw_mode;
-
 fn main(){
-    enable_raw_mode().unwrap();
+    enable_raw_mode().unwrap();  //Todas las funciones devuelven un 
+    // "struct" con el resultado y el error, unwrap lo interpreta y si da error, 
+    // el programa aborta
     for b in io::stdin().bytes() {
-        let b = b.unwrap();
-        let c = b as char;
-        if c.is_control() {
-            println!("Binario: {0:08b} ASCII: {0:#03} \r",b);
-        } else {
-            println!("Binario: {0:08b} ASCII: {0:#03} Caracter: {1:#?}\r",b,c);
-        }
-        if c == 'q' {
-            disable_raw_mode().unwrap();
-            break;
+        match b {
+            Ok(b) => { //Si b es OK (no error)
+                let c = b as char; 
+                if c == 'q' {
+                    break;
+                }
+                if c.is_control() {
+                println!("Binary: {b:08b} ASCII: {b:#03} \r");
+                } else {
+                println!("Binary: {b:08b} ASCII: {b:#03} Caracter: {c:#?}\r");    
+                }
+            }
+            Err(err) => println!("Error: {err}"),
         }
 
     }
+    disable_raw_mode().unwrap();
 }
