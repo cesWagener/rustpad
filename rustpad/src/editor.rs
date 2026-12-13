@@ -1,40 +1,64 @@
-use crossterm::event::{read, Event::Key, KeyCode::Char, KeyEvent, KeyModifiers};
-use crossterm::terminal::{enable_raw_mode, disable_raw_mode};
+use crossterm::event::{read, Event, Event::Key, KeyCode::Char, KeyEvent, KeyModifiers};
+mod terminal;
+use terminal::Terminal;
 pub struct Editor {
     should_quit: bool,
 }
 impl Editor {
-    pub fn default() -> Self {
-        Editor{
-            should_quit: false
+    pub const fn default() -> Self {
+        Self{
+            should_quit: false,
         }
     }
     pub fn run(&mut self){
-        if let Err(err) = self.repl() {
-            //Si self.repl devuelve un error, llamalo err
-            panic!("{err:#?}");
-        }
-        print!("Adiós.\r\n");
-    }
+
+        Terminal::initialize().unwrap();
+        let result = self.repl();
+        Terminal::terminate().unwrap();
+        result.unwrap();
+    } 
+    
     fn repl(&mut self) -> Result<(), std::io::Error> {
-        //Devuelve el resultado y nada o error    
-          enable_raw_mode()?;
-          //Unwrap aborta el programa, ? devuelve el error de la funcion
         loop {
-           if let Key(KeyEvent { 
-            code, modifiers, kind, state
-         }) = read()? {
-            println!("Código: {code:?} Modificadores: {modifiers:?} Tipo: {kind:?} Estado: {state:?} \r");
-            match code {
-                Char('q') if modifiers == KeyModifiers::CONTROL => {
-                    self.should_quit = true;
-                },
-                _ => (),
-            }
-         }
-         if self.should_quit { break; }
+           
+            self.refresh_screen()?;
+            if self.should_quit {break;}
+            let event = read()?;
+            self.evaluate_event(&event);
+           
         }
-    disable_raw_mode()?;
     Ok(())//Devuelve un Ok
+    }
+    fn evaluate_event(&mut self, event: &Event) { //event es una referencia a una variable de tipo Event
+        if let Key(KeyEvent { code, modifiers, .. }) = event //De event extraigo code y modifiers
+        {
+            match code {
+                Char('q') if *modifiers == KeyModifiers::CONTROL => {
+                self.should_quit = true;
+                }
+                _ => (),
+            }            
+        }
+    }
+    fn refresh_screen(&self) -> Result<(),std::io::Error> {
+        if self.should_quit {
+          Terminal::clear_screen()?;
+            print!("Goodbye.\r\n");
+        } else {
+        self.draw_rows()?;
+        Terminal::move_cursor_to(0,0)?;
+        }
+        Ok(())
+    }
+    fn draw_rows(&self) -> Result<(),std::io::Error> {
+        
+        let height = Terminal::size()?.1;
+        for current_row in 0..height {
+            print!("~");
+            if current_row + 1 < height {
+                print!("\r\n");
+            }
+        }
+    Ok(())
     }
 }
