@@ -1,31 +1,38 @@
-use crossterm::event::{read, Event::Key, KeyCode::Char};
+use crossterm::event::{read, Event::Key, KeyCode::Char, KeyEvent, KeyModifiers};
 use crossterm::terminal::{enable_raw_mode, disable_raw_mode};
-pub struct Editor {}
+pub struct Editor {
+    should_quit: bool,
+}
 impl Editor {
     pub fn default() -> Self {
-        Editor{}
+        Editor{
+            should_quit: false
+        }
     }
-    pub fn run(&self){
+    pub fn run(&mut self){
         if let Err(err) = self.repl() {
             //Si self.repl devuelve un error, llamalo err
             panic!("{err:#?}");
         }
-        print!("Adios.\r\n");
+        print!("Adiós.\r\n");
     }
-    fn repl(&self) -> Result<(), std::io::Error> {
+    fn repl(&mut self) -> Result<(), std::io::Error> {
         //Devuelve el resultado y nada o error    
           enable_raw_mode()?;
           //Unwrap aborta el programa, ? devuelve el error de la funcion
         loop {
-            if let Key(event) = read()? {
-            //Si read, devuelve un OK y devuelve una Key, llamala evento y sigue
-                println!("{event:?} \r");
-                if let Char(c) = event.code { //Si el evenet.code (struct) es un char, llamalo c y continua
-                    if c == 'q' {
-                        break;
-                    }
-                }
+           if let Key(KeyEvent { 
+            code, modifiers, kind, state
+         }) = read()? {
+            println!("Código: {code:?} Modificadores: {modifiers:?} Tipo: {kind:?} Estado: {state:?} \r");
+            match code {
+                Char('q') if modifiers == KeyModifiers::CONTROL => {
+                    self.should_quit = true;
+                },
+                _ => (),
             }
+         }
+         if self.should_quit { break; }
         }
     disable_raw_mode()?;
     Ok(())//Devuelve un Ok

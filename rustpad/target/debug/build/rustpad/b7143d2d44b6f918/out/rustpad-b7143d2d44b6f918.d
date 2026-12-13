@@ -1,0 +1,6 @@
+/home/ches/Nextcloud/Personal/rustpad/rustpad/target/debug/build/rustpad/b7143d2d44b6f918/out/rustpad-b7143d2d44b6f918.d: src/main.rs src/editor.rs
+
+/home/ches/Nextcloud/Personal/rustpad/rustpad/target/debug/build/rustpad/b7143d2d44b6f918/out/librustpad-b7143d2d44b6f918.rmeta: src/main.rs src/editor.rs
+
+src/main.rs:
+src/editor.rs:
