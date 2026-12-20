@@ -62,12 +62,13 @@ impl Editor {
         let Size{height, ..} = Terminal::size()?;
             for current_row in 0..height {
             Terminal::clear_line()?;
+            #[allow(clippy::integer_division)]
             if current_row == height / 3 {
                 Self::welcome()?;
             } else {
                 Self::draw_empty_row()?;
             }
-            if current_row + 1 < height {
+            if current_row.saturating_add(1) < height {
                 Terminal::print("\r\n")?;
             }
         }
@@ -77,8 +78,9 @@ impl Editor {
         let mut welcome_msg = format!("{NAME} editor -- version {VERSION}");
         let tam = Terminal::size()?;
         let len = welcome_msg.len();
-        let padding = (tam.width as usize - len) / 2;
-        let spaces = " ".repeat(padding - 1);
+        #[allow(clippy::integer_division)]
+        let padding = (tam.width.saturating_sub(len)) / 2;
+        let spaces = " ".repeat(padding.saturating_sub(1));
         welcome_msg = format!("~{spaces}{welcome_msg}");
         welcome_msg.truncate(tam.width as usize);
         Terminal::print(&welcome_msg)?;
