@@ -1,4 +1,4 @@
-use crossterm::event::{read, Event, Event::Key, KeyCode::Char, KeyEvent, KeyModifiers, };
+use crossterm::{cursor::MoveUp, event::{Event::{self, Key}, KeyCode::{Char, Left}, KeyEvent, KeyModifiers, read, }};
 use std::{env, io::Error};
 mod terminal;
 use terminal::{Terminal, Size, Position};
@@ -38,6 +38,9 @@ impl Editor {
                 Char('q') if *modifiers == KeyModifiers::CONTROL => {
                 self.should_quit = true;
                 },
+                Left => {
+                    Terminal::move_cursor_up();
+                }
                 _ => (),
             }            
         }
@@ -51,8 +54,10 @@ impl Editor {
 
         } else {
         Self::draw_rows()?;
+        Terminal::save_cursor()?;
         Terminal::move_cursor_to(Position { x: 0, y: 0 })?;
         Terminal::show_cursor()?;
+        Terminal::restore_cursor()?;
         Terminal::execute()?;
         }
         Ok(())

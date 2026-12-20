@@ -1,4 +1,4 @@
-use crossterm::cursor::{Hide, MoveTo, Show};
+use crossterm::cursor::{Hide, MoveTo, Show, MoveDown, MoveLeft, MoveRight, MoveUp, RestorePosition, SavePosition};
 use crossterm::{queue,Command};
 use crossterm::style::{Print};
 use crossterm::terminal::{disable_raw_mode, enable_raw_mode, size, Clear, ClearType};
@@ -14,6 +14,7 @@ pub struct Position {
     pub x: usize,
     pub y:  usize,
 }
+
 /// Represents the Terminal.
 /// Edge Case for platforms where `usize` < `u16`:
 /// Regardless of the actual size of the Terminal, this representation
@@ -80,4 +81,17 @@ impl Terminal {
         queue!(stdout(),command)?;
         Ok(())
     }
+    pub fn move_cursor_up() -> Result<(),Error>{
+        Self::queue_command(MoveUp(1))?;
+        Ok(())
+    }
+    pub fn save_cursor() -> Result<(),Error>{
+        Self::queue_command(SavePosition)?;
+        Ok(())
+    }
+    pub fn restore_cursor() -> Result<(),Error>{
+        Self::queue_command(RestorePosition)?;
+        Ok(())
+    }
+
 }
