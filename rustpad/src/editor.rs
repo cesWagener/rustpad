@@ -1,6 +1,9 @@
-use crossterm::event::{read, Event, Event::Key, KeyCode::Char, KeyEvent, KeyModifiers};
+use crossterm::event::{read, Event, Event::Key, KeyCode::Char, KeyEvent, KeyModifiers, };
+use crossterm::style::{Print};
+use crossterm::execute;
 mod terminal;
 use terminal::Terminal;
+use std::io::stdout;
 pub struct Editor {
     should_quit: bool,
 }
@@ -44,7 +47,7 @@ impl Editor {
         Terminal::hide_cursor()?;
         if self.should_quit {
           Terminal::clear_screen()?;
-            print!("Goodbye.\r\n");
+            execute!(stdout(),Print("Goodbye.\r\n"))?;
         } else {
         self.draw_rows()?;
         Terminal::move_cursor_to(0,0)?;
@@ -56,9 +59,9 @@ impl Editor {
         
         let height = Terminal::size()?.1;
         for current_row in 0..height {
-            print!("~");
+            execute!(stdout(),Print("~"))?;
             if current_row + 1 < height {
-                print!("\r\n");
+                execute!(stdout(),Print("\r\n"))?;
             }
         }
     Ok(())
