@@ -1,9 +1,9 @@
 use crossterm::event::{read, Event, Event::Key, KeyCode::Char, KeyEvent, KeyModifiers, };
+use crossterm::queue;
 use crossterm::style::{Print};
-use crossterm::execute;
 mod terminal;
 use terminal::Terminal;
-use std::io::stdout;
+use std::io::{stdout, Write};
 pub struct Editor {
     should_quit: bool,
 }
@@ -38,7 +38,7 @@ impl Editor {
             match code {
                 Char('q') if *modifiers == KeyModifiers::CONTROL => {
                 self.should_quit = true;
-                }
+                },
                 _ => (),
             }            
         }
@@ -47,7 +47,9 @@ impl Editor {
         Terminal::hide_cursor()?;
         if self.should_quit {
           Terminal::clear_screen()?;
-            execute!(stdout(),Print("Goodbye.\r\n"))?;
+          queue!(stdout(),Print("Goodbye.\r\n"))?;
+          Write::flush(&mut stdout())?;
+
         } else {
         self.draw_rows()?;
         Terminal::move_cursor_to(0,0)?;
@@ -59,10 +61,11 @@ impl Editor {
         
         let height = Terminal::size()?.1;
         for current_row in 0..height {
-            execute!(stdout(),Print("~"))?;
+            queue!(stdout(),Print("~"))?;
             if current_row + 1 < height {
-                execute!(stdout(),Print("\r\n"))?;
+                queue!(stdout(),Print("\r\n"))?;
             }
+        Write::flush(&mut stdout());
         }
     Ok(())
     }
