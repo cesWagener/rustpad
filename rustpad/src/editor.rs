@@ -1,7 +1,9 @@
 use crossterm::event::{read, Event, Event::Key, KeyCode::Char, KeyEvent, KeyModifiers, };
-use std::io::Error;
+use std::{env, io::Error};
 mod terminal;
 use terminal::{Terminal, Size, Position};
+const NAME: &str = env!("CARGO_PKG_NAME");
+const VERSION: &str = env!("CARGO_PKG_VERSION");
 pub struct Editor {
     should_quit: bool,
 }
@@ -19,11 +21,9 @@ impl Editor {
         result.unwrap();
     } 
     fn repl(&mut self) -> Result<(), Error> {
-         self.refresh_screen()?;
-            Self::welcome()?;
+        
         loop {
-            
-           
+            self.refresh_screen()?;
             if self.should_quit {break;}
             let event = read()?;
             self.evaluate_event(&event);
@@ -47,6 +47,7 @@ impl Editor {
         if self.should_quit {
           Terminal::clear_screen()?;
           Terminal::print("Goodbye\r\n")?;
+          Terminal::execute()?;
 
         } else {
         Self::draw_rows()?;
@@ -61,7 +62,11 @@ impl Editor {
         let Size{height, ..} = Terminal::size()?;
             for current_row in 0..height {
             Terminal::clear_line()?;
-            Terminal::print("~")?;
+            if current_row == height / 3 {
+                Self::welcome()?;
+            } else {
+                Self::draw_empty_row()?;
+            }
             if current_row + 1 < height {
                 Terminal::print("\r\n")?;
             }
@@ -69,14 +74,19 @@ impl Editor {
     Ok(())
     }
     fn welcome() -> Result<(),Error>{
+        let mut welcome_msg = format!("{NAME} editor -- version {VERSION}");
         let tam = Terminal::size()?;
-        let msg_position =  Position{
-            x: tam.width / 2,
-            y: tam.height / 3,
-        };
-        Terminal::move_cursor_to(msg_position)?;
-        Terminal::print("Welcome to Rustpad, version 0.1")?;
+        let len = welcome_msg.len();
+        let padding = (tam.width as usize - len) / 2;
+        let spaces = " ".repeat(padding - 1);
+        welcome_msg = format!("~{spaces}{welcome_msg}");
+        welcome_msg.truncate(tam.width as usize);
+        Terminal::print(&welcome_msg)?;
         Terminal::execute()?;
+        Ok(())
+    }
+    fn draw_empty_row() -> Result<(),Error> {
+        Terminal::print("~")?;
         Ok(())
     }
 }
