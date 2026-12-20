@@ -1,9 +1,7 @@
 use crossterm::event::{read, Event, Event::Key, KeyCode::Char, KeyEvent, KeyModifiers, };
-use crossterm::queue;
-use crossterm::style::{Print};
+use std::io::Error;
 mod terminal;
-use terminal::Terminal;
-use std::io::{stdout, Write};
+use terminal::{Terminal, Size, Position};
 pub struct Editor {
     should_quit: bool,
 }
@@ -20,11 +18,12 @@ impl Editor {
         Terminal::terminate().unwrap();
         result.unwrap();
     } 
-    
-    fn repl(&mut self) -> Result<(), std::io::Error> {
+    fn repl(&mut self) -> Result<(), Error> {
+         self.refresh_screen()?;
+            Self::welcome()?;
         loop {
+            
            
-            self.refresh_screen()?;
             if self.should_quit {break;}
             let event = read()?;
             self.evaluate_event(&event);
@@ -43,30 +42,41 @@ impl Editor {
             }            
         }
     }
-    fn refresh_screen(&self) -> Result<(),std::io::Error> {
+    fn refresh_screen(&self) -> Result<(),Error> {
         Terminal::hide_cursor()?;
         if self.should_quit {
           Terminal::clear_screen()?;
-          queue!(stdout(),Print("Goodbye.\r\n"))?;
-          Write::flush(&mut stdout())?;
+          Terminal::print("Goodbye\r\n")?;
 
         } else {
-        self.draw_rows()?;
-        Terminal::move_cursor_to(0,0)?;
+        Self::draw_rows()?;
+        Terminal::move_cursor_to(Position { x: 0, y: 0 })?;
         Terminal::show_cursor()?;
+        Terminal::execute()?;
         }
         Ok(())
     }
-    fn draw_rows(&self) -> Result<(),std::io::Error> {
+    fn draw_rows() -> Result<(),Error> {
         
-        let height = Terminal::size()?.1;
-        for current_row in 0..height {
-            queue!(stdout(),Print("~"))?;
+        let Size{height, ..} = Terminal::size()?;
+            for current_row in 0..height {
+            Terminal::clear_line()?;
+            Terminal::print("~")?;
             if current_row + 1 < height {
-                queue!(stdout(),Print("\r\n"))?;
+                Terminal::print("\r\n")?;
             }
-        Write::flush(&mut stdout());
         }
     Ok(())
+    }
+    fn welcome() -> Result<(),Error>{
+        let tam = Terminal::size()?;
+        let msg_position =  Position{
+            x: tam.width / 2,
+            y: tam.height / 3,
+        };
+        Terminal::move_cursor_to(msg_position)?;
+        Terminal::print("Welcome to Rustpad, version 0.1")?;
+        Terminal::execute()?;
+        Ok(())
     }
 }

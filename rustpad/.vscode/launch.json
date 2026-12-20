@@ -1,0 +1,18 @@
+// Source - https://stackoverflow.com/a/70724615
+// Posted by Saurav Rao
+// Retrieved 2026-12-20, License - CC BY-SA 4.0
+
+ {
+     "version": "0.2.0",
+     "configurations": [
+         {
+             "name": "Rust debug",
+             "type": "lldb",
+             "request": "launch",
+             "program": "${workspaceRoot}/target/debug/rustpad",
+             "args": [],
+             "console":"integratedTerminal",  
+             "cwd": "${workspaceRoot}",
+         }
+     ]
+ }
