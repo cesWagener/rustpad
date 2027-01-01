@@ -1,4 +1,4 @@
-use crossterm::event::{Event::{self, Key}, KeyCode::{Char, Down, End, Home, Left, PageDown, PageUp, Right, Up}, KeyEvent, KeyModifiers, read, };
+use crossterm::event::{Event::{self, Key}, KeyCode::{self, Char, Down, End, Home, Left, PageDown, PageUp, Right, Up}, KeyEvent, KeyEventKind, KeyModifiers, read, };
 use std::{env, io::Error};
 mod terminal;
 use terminal::{Terminal, Size, Position};
@@ -33,68 +33,78 @@ impl Editor {
         
         Terminal::show_cursor()?;
         Terminal::execute()?;
-        loop {               
+        loop {       
+            self.refresh_screen()?;        
             if self.should_quit {
-                self.refresh_screen()?;
                 break;
             } 
             let event = read()?;
             self.terminal_size = Terminal::size()?;
-            self.evaluate_event(&event);
+            self.evaluate_event(&event)?;
             Terminal::execute()?;
         }
     Ok(())//Devuelve un Ok
     }
-    fn evaluate_event(&mut self, event: &Event) { //event es una referencia a una variable de tipo Event
-        if let Key(KeyEvent { code, modifiers, .. }) = event //De event extraigo code y modifiers
+    fn evaluate_event(&mut self, event: &Event) -> Result<(),Error>{ //event es una referencia a una variable de tipo Event
+        if let Key(KeyEvent { 
+                code,
+                modifiers,
+                kind: KeyEventKind::Press,
+                .. }) = event //De event extraigo code y modifiers
         {
             match code {
-                Char('q') if *modifiers == KeyModifiers::CONTROL => {
+                KeyCode::Char('q') if *modifiers == KeyModifiers::CONTROL => {
                 self.should_quit = true;
                 },
-                Right => {
-                    if self.cursor_position.x < self.terminal_size.width.saturating_sub(1) {
-                    self.cursor_position = Terminal::move_cursor_to(Position { x: (self.cursor_position.x+1), y: (self.cursor_position.y) }).unwrap();
-                    }
-                },
-                Left => {
-                     if self.cursor_position.x > 0  {
-                    self.cursor_position = Terminal::move_cursor_to(Position { x: (self.cursor_position.x-1), y: (self.cursor_position.y) }).unwrap();
-                    }
-                },
-                Up => {
-                     if self.cursor_position.y > 0 {
-                    self.cursor_position = Terminal::move_cursor_to(Position { x: (self.cursor_position.x), y: (self.cursor_position.y-1) }).unwrap();
-                    }
-                },
-                Down => {
-                     if self.cursor_position.y < self.terminal_size.height.saturating_sub(1){
-                    self.cursor_position = Terminal::move_cursor_to(Position { x: (self.cursor_position.x), y: (self.cursor_position.y+1) }).unwrap();
-                    }
-                },
-                PageUp => {
-                    self.cursor_position = Terminal::move_cursor_to(Position { x: (self.cursor_position.x), y: (0) }).unwrap();
-                },
-                PageDown => {
-                    self.cursor_position = Terminal::move_cursor_to(Position { x: (self.cursor_position.x), y: (self.terminal_size.height.saturating_sub(1)) }).unwrap();
-                },
-                Home => {
-                    self.cursor_position = Terminal::move_cursor_to(Position { x: (self.terminal_size.width.saturating_sub(1)), y: (self.cursor_position.y) }).unwrap();
-                },
-                End => {
-                    self.cursor_position = Terminal::move_cursor_to(Position { x: (0), y: (self.cursor_position.y) }).unwrap();
-                },
+                KeyCode::Up
+                | KeyCode::Down
+                | KeyCode::Left
+                | KeyCode::Right
+                | KeyCode::PageDown
+                | KeyCode::PageUp
+                | KeyCode::End
+                | KeyCode::Home => {
+                self.move_point(*code)?;
+                }
                 _ => (),
             }            
         }
+    Ok(())
     }
+    fn move_point(&mut self, key_code: KeyCode) -> Result<(), Error> {   
+        let (max_x, max_y) = (self.terminal_size.width.saturating_sub(1), self.terminal_size.height.saturating_sub(1));
+        let (x , y) = (self.cursor_position.x, self.cursor_position.y);
+        let new_pos = match key_code {
+        KeyCode::Up if y > 0 => Position { x: x, y: y - 1 },
+        KeyCode::Down if y < max_y => Position { x, y: y + 1 },
+        KeyCode::Left if x > 0 => Position { x: x - 1, y },
+        KeyCode::Right if x < max_x => Position { x: x + 1, y },
+        KeyCode::PageUp => Position { x, y: 0 },
+        KeyCode::PageDown => Position { x, y: max_y },
+        KeyCode::Home => Position { x: 0, y },
+        KeyCode::End => Position { x: max_x, y },
+        _ => return Ok(()),
+        };
+        self.cursor_position = new_pos;
+        Ok(())
+    }
+
     fn refresh_screen(&self) -> Result<(),Error> {
         Terminal::hide_cursor()?;
-        Terminal::clear_screen()?;
+        Terminal::move_cursor_to(Position::default())?;
+        if self.should_quit {
+            Terminal::clear_screen()?;
+            Terminal::show_cursor()?;
+            Terminal::print("Goodbye\r\n")?;    
+        } else {
+            Self::draw_rows()?;
+            Terminal::move_cursor_to(Position { 
+                x: self.cursor_position.x,
+                y: self.cursor_position.y 
+            })?;
+        }
         Terminal::show_cursor()?;
-        Terminal::print("Goodbye\r\n")?;
         Terminal::execute()?;
-
         Ok(())
     }
     fn draw_rows() -> Result<(),Error> {
